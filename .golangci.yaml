@@ -22,6 +22,7 @@ linters:
       replace-allow-list:
         - github.com/cometbft/cometbft
         - github.com/cosmos/cosmos-sdk
+      exclude-forbidden: true
     errorlint:
       errorf: true
       asserts: true
