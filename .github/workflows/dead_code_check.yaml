@@ -35,6 +35,11 @@ jobs:
             echo "No main package found – skipping deadcode check"
           fi
 
+      - name: Free Disk Space
+        if: steps.check.outputs.has_main == 'true'
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+
       - name: Enable Swap
         if: steps.check.outputs.has_main == 'true'
         run: |
