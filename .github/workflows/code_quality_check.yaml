@@ -14,7 +14,15 @@ jobs:
   quality-check:
     name: Go Code Quality Check
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
+      - name: Enable Swap
+        run: |
+          sudo fallocate -l 8G /mnt/swapfile
+          sudo chmod 600 /mnt/swapfile
+          sudo mkswap /mnt/swapfile
+          sudo swapon /mnt/swapfile
+
       # https://github.com/actions/checkout
       - name: Checkout Code
         uses: actions/checkout@v7
@@ -45,5 +53,6 @@ jobs:
         env:
           GOPRIVATE: "github.com/sologenic/*"
           GIT_TERMINAL_PROMPT: "0"
+          GOMEMLIMIT: "5GiB"
         with:
           version: v2.15.0

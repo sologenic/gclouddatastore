@@ -14,6 +14,7 @@ jobs:
   deadcode-check:
     name: Go Dead Code Check
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     env:
       GOPRIVATE: "github.com/sologenic/*"
       GIT_TERMINAL_PROMPT: "0"
@@ -33,6 +34,14 @@ jobs:
             echo "has_main=false" >> "$GITHUB_OUTPUT"
             echo "No main package found – skipping deadcode check"
           fi
+
+      - name: Enable Swap
+        if: steps.check.outputs.has_main == 'true'
+        run: |
+          sudo fallocate -l 8G /mnt/swapfile
+          sudo chmod 600 /mnt/swapfile
+          sudo mkswap /mnt/swapfile
+          sudo swapon /mnt/swapfile
 
       # https://github.com/actions/setup-go
       - name: Setup Go
@@ -60,6 +69,9 @@ jobs:
 
       - name: Run deadcode
         if: steps.check.outputs.has_main == 'true'
+        env:
+          GOGC: "25"
+          GOMEMLIMIT: "5GiB"
         run: |
           # Run deadcode and exclude Protobuf files from the output
           DEADCODE_OUT=$(deadcode . | grep -v '\.pb\.go' || true)
