@@ -15,7 +15,13 @@ linters:
     - errcheck
     - ineffassign
     - modernize
+    - gomoddirectives
   settings:
+    gomoddirectives:
+      replace-local: false
+      replace-allow-list:
+        - github.com/cometbft/cometbft
+        - github.com/cosmos/cosmos-sdk
     errorlint:
       errorf: true
       asserts: true
