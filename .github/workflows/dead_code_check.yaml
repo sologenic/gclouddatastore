@@ -14,21 +14,36 @@ jobs:
   deadcode-check:
     name: Go Dead Code Check
     runs-on: ubuntu-latest
+    env:
+      GOPRIVATE: "github.com/sologenic/*"
+      GIT_TERMINAL_PROMPT: "0"
     steps:
       # https://github.com/actions/checkout
-      - name: Checkout code
+      - name: Checkout Code
         uses: actions/checkout@v7
         with:
           persist-credentials: false
 
+      - name: Check For Main Package
+        id: check
+        run: |
+          if grep -qE '^package main([[:space:]]|$)' *.go 2>/dev/null; then
+            echo "has_main=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_main=false" >> "$GITHUB_OUTPUT"
+            echo "No main package found – skipping deadcode check"
+          fi
+
       # https://github.com/actions/setup-go
       - name: Setup Go
+        if: steps.check.outputs.has_main == 'true'
         uses: actions/setup-go@v7
         with:
           go-version-file: "go.mod"
           cache: true
 
-      - name: Configure Git for private modules
+      - name: Configure Git For Private Modules
+        if: steps.check.outputs.has_main == 'true'
         env:
           TOKEN: ${{ secrets.REPOSITORY_READ_ONLY_PAT }}
         run: |
@@ -40,16 +55,18 @@ jobs:
           chmod 600 ~/.netrc
 
       - name: Install deadcode
+        if: steps.check.outputs.has_main == 'true'
         run: go install golang.org/x/tools/cmd/deadcode@latest
 
       - name: Run deadcode
+        if: steps.check.outputs.has_main == 'true'
         run: |
           # Run deadcode and exclude Protobuf files from the output
           DEADCODE_OUT=$(deadcode . | grep -v '\.pb\.go' || true)
           if [ -n "$DEADCODE_OUT" ]; then
-            echo "::error::Dead code found:"
+            echo "Dead code found:"
             echo "$DEADCODE_OUT"
             exit 1
           else
-            echo "No dead code found!"
+            echo "No dead code found"
           fi
